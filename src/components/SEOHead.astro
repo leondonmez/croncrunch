@@ -1,0 +1,111 @@
+---
+import {
+  SITE_URL,
+  SITE_NAME,
+  OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
+  OG_IMAGE_HEIGHT,
+  OG_IMAGE_ALT,
+  GSC_VERIFICATION_ID,
+  MAX_DESCRIPTION_LENGTH,
+} from '../config';
+
+/**
+ * SEOHead — reusable, high-performance metadata block.
+ *
+ * Owns every indexing-relevant tag: <title>, meta description, robots,
+ * canonical, Open Graph, Twitter cards, Google verification, and optional
+ * JSON-LD structured data. Mounted once inside <head> by BaseLayout so pages
+ * only need to supply their title/description (+ optional schema).
+ */
+export interface Props {
+  title: string;
+  description: string;
+  /** Path override; defaults to the current request path. */
+  path?: string;
+  /** robots directive; defaults to indexable. */
+  robots?: string;
+  /** Open Graph object type. */
+  ogType?: string;
+  /** JSON-LD payload (object or array of objects). Omitted when null. */
+  structuredData?:
+    | Record<string, unknown>
+    | Record<string, unknown>[]
+    | null;
+}
+
+const {
+  title,
+  description,
+  path,
+  robots = 'index, follow',
+  ogType = 'website',
+  structuredData = null,
+} = Astro.props;
+
+/** Clamp descriptions to the snippet ceiling on a word boundary. */
+function clampDescription(text: string, max = MAX_DESCRIPTION_LENGTH): string {
+  if (!text) return '';
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const trimmed = lastSpace > 40 ? cut.slice(0, lastSpace) : cut;
+  return trimmed.replace(/[\s,;:.–—-]+$/, '') + '…';
+}
+
+const metaDescription = clampDescription(description);
+
+// Absolute canonical + social URLs derived from the current path.
+// Normalize away any trailing slash (except root) so the canonical exactly
+// matches the sitemap <loc> entries and internal hrefs — no crawl ambiguity.
+let pathname = path ?? Astro.url.pathname;
+if (pathname.length > 1) pathname = pathname.replace(/\/+$/, '');
+const canonical = new URL(pathname, SITE_URL).href;
+const ogImage = new URL(OG_IMAGE_PATH, SITE_URL).href;
+
+// Serialize JSON-LD with a </script>-safe escape of the "<" character.
+const jsonLd = structuredData
+  ? JSON.stringify(structuredData).replace(/</g, '\\u003c')
+  : null;
+---
+
+<title>{title}</title>
+<meta name="description" content={metaDescription} />
+
+{/* Indexing directives */}
+<meta name="robots" content={robots} />
+<meta name="googlebot" content={robots} />
+
+{/* Canonical */}
+<link rel="canonical" href={canonical} />
+
+{/* Open Graph */}
+<meta property="og:site_name" content={SITE_NAME} />
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={metaDescription} />
+<meta property="og:url" content={canonical} />
+<meta property="og:image" content={ogImage} />
+<meta property="og:image:width" content={String(OG_IMAGE_WIDTH)} />
+<meta property="og:image:height" content={String(OG_IMAGE_HEIGHT)} />
+<meta property="og:image:alt" content={OG_IMAGE_ALT} />
+<meta property="og:locale" content="en_US" />
+
+{/* Twitter */}
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={metaDescription} />
+<meta name="twitter:image" content={ogImage} />
+<meta name="twitter:image:alt" content={OG_IMAGE_ALT} />
+
+{/* Google Search Console verification */}
+{
+  GSC_VERIFICATION_ID ? (
+    <meta name="google-site-verification" content={GSC_VERIFICATION_ID} />
+  ) : (
+    <!-- google-site-verification: set GSC_VERIFICATION_ID in the environment -->
+  )
+}
+
+{/* JSON-LD structured data */}
+{jsonLd && <script type="application/ld+json" set:html={jsonLd} />}

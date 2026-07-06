@@ -1,0 +1,124 @@
+---
+import '../styles/global.css';
+import SEOHead from '../components/SEOHead.astro';
+import { THEME_COLOR } from '../config';
+
+/**
+ * BaseLayout — global shell for croncrunch.dev.
+ * Dark terminal aesthetic (bg-zinc-950 / text-zinc-100 / font-mono).
+ * All indexing metadata is delegated to the <SEOHead> component.
+ */
+export interface Props {
+  title: string;
+  description: string;
+  /** robots directive; defaults to indexable. */
+  robots?: string;
+  /** Open Graph type; defaults to "website". */
+  ogType?: string;
+  /** Optional JSON-LD structured data forwarded to SEOHead. */
+  structuredData?:
+    | Record<string, unknown>
+    | Record<string, unknown>[]
+    | null;
+}
+
+const {
+  title,
+  description,
+  robots = 'index, follow',
+  ogType = 'website',
+  structuredData = null,
+} = Astro.props;
+
+const year = new Date().getFullYear();
+---
+
+<!doctype html>
+<html lang="en" class="bg-zinc-950">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="theme-color" content={THEME_COLOR} />
+    <meta name="color-scheme" content="dark" />
+
+    <SEOHead
+      title={title}
+      description={description}
+      robots={robots}
+      ogType={ogType}
+      structuredData={structuredData}
+    />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap.xml" />
+  </head>
+
+  <body
+    class="min-h-screen bg-zinc-950 text-zinc-100 font-mono antialiased selection:bg-emerald-500/30"
+  >
+    <!-- Skip link for keyboard & screen-reader users (a11y audit) -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:border focus:border-emerald-500/50 focus:bg-zinc-900 focus:px-3 focus:py-2 focus:text-xs focus:text-emerald-400"
+    >
+      Skip to content
+    </a>
+    <!-- Sticky top navigation banner -->
+    <header
+      class="sticky top-0 z-40 border-b border-zinc-800 bg-zinc-950/90 backdrop-blur supports-[backdrop-filter]:bg-zinc-950/70"
+      aria-label="Site header"
+    >
+      <div
+        class="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6"
+      >
+        <a
+          href="/"
+          class="group flex items-center gap-2 whitespace-nowrap text-sm font-bold tracking-tight"
+        >
+          <span
+            class="inline-flex h-6 w-6 items-center justify-center rounded border border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+            aria-hidden="true">⏱</span
+          >
+          <span class="text-zinc-100">croncrunch</span><span
+            class="text-emerald-400 group-hover:text-emerald-300">.dev</span
+          >
+        </a>
+
+        <nav
+          class="flex items-center gap-4 text-xs text-zinc-400"
+          aria-label="Primary"
+        >
+          <a href="/" class="transition-colors hover:text-emerald-400">Tools</a>
+          <a
+            href="/cron/custom-interval-sandbox"
+            class="transition-colors hover:text-emerald-400">Sandbox</a
+          >
+          <span
+            class="hidden rounded border border-zinc-800 px-2 py-1 text-[10px] uppercase tracking-widest text-zinc-500 sm:inline"
+            >100% free · no signup</span
+          >
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main container grid block -->
+    <div id="main-content" class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <slot />
+    </div>
+
+    <footer class="border-t border-zinc-800" aria-label="Site footer">
+      <div
+        class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-xs text-zinc-500 sm:px-6"
+      >
+        <p>
+          <span class="text-emerald-400">croncrunch.dev</span> — visual cron
+          expression builder &amp; automation sandbox.
+        </p>
+        <p>
+          Zero signup · zero tracking · state lives in your URL hash. ©{year}
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

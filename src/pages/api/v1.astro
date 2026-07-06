@@ -1,0 +1,126 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { toolsDictionary } from '../../data/toolsDictionary.js';
+
+/**
+ * /api/v1 — Catch-All Interceptor Routing Engine.
+ *
+ * This page is NOT a real endpoint; it is a client-side URL state inflator.
+ * A shared link looks like:  /api/v1#data=[base64]
+ * The inline script decodes the payload, stashes it in sessionStorage, and
+ * redirects to the matching tool page where the state is re-primed.
+ *
+ * It is explicitly noindex/nofollow — we never want share links in the index.
+ */
+const title = 'Restoring sandbox… · croncrunch.dev';
+const description = 'Decoding a shared croncrunch configuration from the URL hash.';
+
+// The allow-list of valid tool slugs is embedded so the client can validate
+// the decoded target before redirecting (prevents open-redirect abuse).
+const validIds = toolsDictionary.map((t) => t.id);
+const fallbackId = 'custom-interval-sandbox';
+---
+
+<BaseLayout title={title} description={description} robots="noindex, nofollow">
+  <main class="mx-auto max-w-lg py-16 text-center">
+    <div class="rounded-lg border border-zinc-800 bg-zinc-900/40 p-8">
+      <div
+        id="cc-status-icon"
+        class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
+        aria-hidden="true"
+      >
+        ⏱
+      </div>
+      <h1 class="text-lg font-bold text-zinc-100">Restoring your sandbox</h1>
+      <p id="cc-status-text" class="mt-2 text-sm text-zinc-400">
+        Decoding configuration from the URL hash…
+      </p>
+      <noscript>
+        <p class="mt-4 text-xs text-amber-400">
+          JavaScript is required to inflate a shared configuration. Enable it,
+          or browse the tools from the
+          <a href="/" class="underline">home page</a>.
+        </p>
+      </noscript>
+      <a
+        id="cc-manual-link"
+        href="/"
+        class="mt-6 inline-block rounded-md border border-zinc-700 px-4 py-2 text-xs text-zinc-300 transition-colors hover:border-emerald-500/50 hover:text-emerald-400"
+      >
+        continue manually →
+      </a>
+    </div>
+  </main>
+
+  <script is:inline define:vars={{ validIds, fallbackId }}>
+    (function () {
+      const statusText = document.getElementById('cc-status-text');
+      const manualLink = document.getElementById('cc-manual-link');
+
+      function fail(message, target) {
+        if (statusText) statusText.textContent = message;
+        if (manualLink && target) manualLink.setAttribute('href', target);
+      }
+
+      // UTF-8 safe base64 decode (mirror of the encoder on the tool pages).
+      function b64ToUtf8(b64) {
+        const normalized = b64.replace(/-/g, '+').replace(/_/g, '/');
+        const binary = atob(normalized);
+        const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+
+      try {
+        const hash = window.location.hash || '';
+        const marker = '#data=';
+        const idx = hash.indexOf(marker);
+
+        if (idx === -1) {
+          fail('No configuration found in the link. Redirecting home…', '/');
+          window.setTimeout(() => window.location.replace('/'), 1200);
+          return;
+        }
+
+        const raw = hash.slice(idx + marker.length).trim();
+        if (!raw) {
+          fail('Empty payload. Redirecting home…', '/');
+          window.setTimeout(() => window.location.replace('/'), 1200);
+          return;
+        }
+
+        const json = b64ToUtf8(decodeURIComponent(raw));
+        const payload = JSON.parse(json);
+
+        // Payload contract: { t: toolId, c: cronExpression, s: scriptText }
+        const toolId =
+          payload && typeof payload.t === 'string' ? payload.t : fallbackId;
+        const cron = payload && typeof payload.c === 'string' ? payload.c : '';
+        const script =
+          payload && typeof payload.s === 'string' ? payload.s : '';
+
+        const safeId = validIds.indexOf(toolId) !== -1 ? toolId : fallbackId;
+
+        // Prime the state for the destination tool page.
+        const state = { t: safeId, c: cron, s: script, ts: Date.now() };
+        try {
+          window.sessionStorage.setItem(
+            'croncrunch:primed',
+            JSON.stringify(state)
+          );
+        } catch (storageErr) {
+          // Storage may be blocked (private mode); fall through to redirect
+          // anyway — the destination just loads its defaults.
+        }
+
+        const target = '/cron/' + safeId;
+        if (statusText) statusText.textContent = 'Configuration decoded. Opening ' + safeId + '…';
+        if (manualLink) manualLink.setAttribute('href', target);
+
+        window.setTimeout(() => window.location.replace(target), 400);
+      } catch (err) {
+        fail('Could not decode this link. Redirecting home…', '/');
+        window.setTimeout(() => window.location.replace('/'), 1500);
+      }
+    })();
+  </script>
+</BaseLayout>

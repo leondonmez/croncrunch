@@ -1,0 +1,90 @@
+---
+import { toolsDictionary } from '../data/toolsDictionary.js';
+
+/**
+ * ConsoleShell — persistent left-rail navigation matrix.
+ * Renders all 12 tool routes as a scannable console list and highlights the
+ * active route using Astro.url on the server (no client JS required).
+ */
+
+// Normalize the current path so trailing slashes don't break active matching.
+const current = Astro.url.pathname.replace(/\/+$/, '') || '/';
+
+function isActive(id: string): boolean {
+  return current === `/cron/${id}`;
+}
+---
+
+<aside
+  class="w-full shrink-0 lg:w-72"
+  aria-label="Tool navigation"
+>
+  <div
+    class="lg:sticky lg:top-20 rounded-lg border border-zinc-800 bg-zinc-950"
+  >
+    <div
+      class="flex items-center justify-between border-b border-zinc-800 px-3 py-2"
+    >
+      <span class="text-[11px] uppercase tracking-widest text-zinc-500"
+        >~/tools</span
+      >
+      <span
+        class="rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] text-emerald-400"
+        >{toolsDictionary.length}</span
+      >
+    </div>
+
+    <nav class="max-h-[70vh] overflow-y-auto p-1.5">
+      <ul class="space-y-1.5">
+        {
+          toolsDictionary.map((tool, i) => {
+            const active = isActive(tool.id);
+            return (
+              <li>
+                <a
+                  href={`/cron/${tool.id}`}
+                  aria-current={active ? 'page' : undefined}
+                  class={[
+                    'group flex flex-col gap-1 rounded-md px-2.5 py-2.5 transition-colors',
+                    active
+                      ? 'border-l-2 border-emerald-500 bg-zinc-900'
+                      : 'border-l-2 border-transparent hover:bg-zinc-900/60',
+                  ].join(' ')}
+                >
+                  <span class="flex items-center gap-2 text-xs leading-tight">
+                    <span
+                      class={[
+                        'tabular-nums',
+                        active ? 'text-emerald-500' : 'text-zinc-600',
+                      ].join(' ')}
+                    >
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span
+                      class={[
+                        'truncate font-semibold',
+                        active
+                          ? 'text-emerald-400'
+                          : 'text-zinc-200 group-hover:text-zinc-100',
+                      ].join(' ')}
+                    >
+                      {tool.id}
+                    </span>
+                  </span>
+                  <code
+                    class={[
+                      'block truncate pl-6 text-[10px] leading-tight',
+                      active ? 'text-emerald-500/70' : 'text-zinc-500',
+                    ].join(' ')}
+                  >
+                    {tool.defaultCron}
+                  </code>
+                </a>
+              </li>
+            );
+          })
+        }
+      </ul>
+    </nav>
+  </div>
+</aside>

@@ -1,0 +1,231 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ConsoleShell from '../components/ConsoleShell.astro';
+import { toolsDictionary } from '../data/toolsDictionary.js';
+import { SITE_URL, SITE_NAME } from '../config';
+
+const title = 'croncrunch.dev — Free Visual Cron Expression Builder & Sandbox';
+const description =
+  'Free, zero-signup visual cron builder. Generate, translate and export cron expressions for AWS, Kubernetes, GitHub Actions and more.';
+
+// WebSite + WebApplication schema describing the platform entry point.
+const structuredData = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: SITE_NAME,
+    url: SITE_URL,
+    description,
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'croncrunch — Visual Cron Expression Builder',
+    description,
+    url: SITE_URL,
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: 'All',
+    browserRequirements:
+      'Requires JavaScript. Serverless client-side state processing.',
+    isAccessibleForFree: true,
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  },
+];
+---
+
+<BaseLayout title={title} description={description} structuredData={structuredData}>
+  <div class="flex flex-col gap-6 lg:flex-row">
+    <ConsoleShell />
+
+    <main class="min-w-0 flex-1">
+      <!-- Hero -->
+      <section class="mb-6 rounded-lg border border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
+        <h1 class="text-balance text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">
+          Visual Cron Expression Builder
+          <span class="text-emerald-400">&amp; Automation Sandbox</span>
+        </h1>
+        <p class="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-400">
+          Pick a schedule, tweak the five fields, read the plain-English
+          translation, and export a shareable sandbox link — all client-side,
+          no account, no tracking. Your configuration is encoded straight into
+          the URL hash.
+        </p>
+        <div class="mt-4 flex flex-wrap gap-2 text-[11px]">
+          <span class="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-400">
+            standard 5-field cron
+          </span>
+          <span class="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-400">
+            live translation
+          </span>
+          <span class="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-zinc-400">
+            share via #data=
+          </span>
+        </div>
+      </section>
+
+      <!-- 12-tool platform matrix -->
+      <section aria-labelledby="matrix-heading">
+        <h2
+          id="matrix-heading"
+          class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500"
+        >
+          Platform matrix · {toolsDictionary.length} tools
+        </h2>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {
+            toolsDictionary.map((tool, i) => (
+              <article class="group relative flex min-h-[11rem] min-w-0 flex-col justify-between overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 p-4 transition-colors duration-200 hover:border-emerald-500/60">
+                <div class="flex flex-col gap-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] tabular-nums text-zinc-600">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <div class="flex min-w-0 items-center gap-1.5">
+                      <code class="truncate rounded bg-zinc-900 px-2 py-0.5 text-[11px] text-emerald-400">
+                        {tool.defaultCron}
+                      </code>
+                      <button
+                        type="button"
+                        data-copy-cron
+                        data-cron={tool.defaultCron}
+                        aria-label={`Copy cron expression ${tool.defaultCron}`}
+                        title="Copy cron expression"
+                        class="relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-transparent text-zinc-600 opacity-50 transition duration-150 hover:border-zinc-700 hover:text-emerald-400 hover:opacity-100 focus:outline-none focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-emerald-500/50"
+                      >
+                        <span data-icon-copy class="inline-flex">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          >
+                            <rect x="9" y="9" width="13" height="13" rx="2" />
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                          </svg>
+                        </span>
+                        <span data-icon-check class="hidden text-emerald-400">
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          >
+                            <polyline points="20 6 9 17 4 12" />
+                          </svg>
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <h3 class="text-pretty text-sm font-semibold leading-snug text-zinc-100 group-hover:text-emerald-400">
+                    <a
+                      href={`/cron/${tool.id}`}
+                      class="rounded-sm outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
+                    >
+                      {tool.id}
+                    </a>
+                  </h3>
+
+                  <p class="line-clamp-3 text-pretty text-xs leading-relaxed text-zinc-400">
+                    {tool.blurb}
+                  </p>
+                </div>
+
+                <span class="mt-3 inline-flex items-center gap-1 pt-2 text-[11px] text-zinc-600 group-hover:text-emerald-500">
+                  open builder
+                  <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">
+                    →
+                  </span>
+                </span>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script is:inline>
+    (function () {
+      'use strict';
+
+      var buttons = Array.prototype.slice.call(
+        document.querySelectorAll('[data-copy-cron]')
+      );
+
+      // Clipboard write with a legacy execCommand fallback.
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'absolute';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      buttons.forEach(function (btn) {
+        var copyIcon = btn.querySelector('[data-icon-copy]');
+        var checkIcon = btn.querySelector('[data-icon-check]');
+        var cron = btn.getAttribute('data-cron') || '';
+        var timer;
+
+        btn.addEventListener('click', function (event) {
+          // Never trigger the card's stretched navigation link.
+          event.preventDefault();
+          event.stopPropagation();
+
+          copyText(cron).then(
+            function () {
+              if (copyIcon) copyIcon.classList.add('hidden');
+              if (checkIcon) checkIcon.classList.remove('hidden');
+              btn.style.opacity = '1';
+              btn.classList.add('border-emerald-500/50', 'text-emerald-400');
+              btn.setAttribute('aria-label', 'Copied ' + cron);
+
+              window.clearTimeout(timer);
+              timer = window.setTimeout(function () {
+                if (checkIcon) checkIcon.classList.add('hidden');
+                if (copyIcon) copyIcon.classList.remove('hidden');
+                btn.style.opacity = '';
+                btn.classList.remove('border-emerald-500/50', 'text-emerald-400');
+                btn.setAttribute(
+                  'aria-label',
+                  'Copy cron expression ' + cron
+                );
+              }, 1000);
+            },
+            function () {
+              /* Clipboard blocked — leave the icon untouched. */
+            }
+          );
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

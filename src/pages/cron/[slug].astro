@@ -1,0 +1,568 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ConsoleShell from '../../components/ConsoleShell.astro';
+import { toolsDictionary } from '../../data/toolsDictionary.js';
+import { SITE_URL } from '../../config';
+
+/**
+ * Dynamic tool page — one static route per entry in the tools dictionary.
+ * Renders the visual cron builder, a live plain-English translation, an
+ * editable script template, and the Share/Export engine.
+ */
+export function getStaticPaths() {
+  return toolsDictionary.map((tool) => ({
+    params: { slug: tool.id },
+    props: { tool },
+  }));
+}
+
+const { tool } = Astro.props;
+
+// Split the default expression into individual fields for the builder UI.
+const tokens = tool.defaultCron.trim().split(/\s+/);
+const LABELS = ['Minute', 'Hour', 'Day of month', 'Month', 'Day of week', 'Year'];
+const HINTS = ['0-59', '0-23', '1-31', '1-12', '0-6 (Sun=0)', 'optional'];
+const fields = tokens.map((value, i) => ({
+  label: LABELS[i] || `Field ${i + 1}`,
+  hint: HINTS[i] || '',
+  value,
+}));
+
+const title = tool.title;
+const description = tool.description;
+
+// WebApplication structured data for rich results on each tool page.
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: tool.title,
+  description: tool.description,
+  url: `${SITE_URL}/cron/${tool.id}`,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'All',
+  browserRequirements:
+    'Requires JavaScript. Serverless client-side state processing.',
+  isAccessibleForFree: true,
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  provider: {
+    '@type': 'Organization',
+    name: 'croncrunch.dev',
+    url: SITE_URL,
+  },
+};
+---
+
+<BaseLayout title={title} description={description} structuredData={structuredData}>
+  <div class="flex flex-col gap-6 lg:flex-row">
+    <ConsoleShell />
+
+    <main class="min-w-0 flex-1">
+      <!-- Header -->
+      <header class="mb-5">
+        <p class="mb-1 text-[11px] uppercase tracking-widest text-zinc-500">
+          /cron/{tool.id}
+        </p>
+        <h1 class="text-balance text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">
+          {tool.title}
+        </h1>
+        <p class="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-400">
+          {tool.description}
+        </p>
+        <ul class="mt-3 flex flex-wrap gap-2">
+          {
+            tool.keywords.map((kw) => (
+              <li class="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 text-[11px] text-zinc-500">
+                {kw}
+              </li>
+            ))
+          }
+        </ul>
+      </header>
+
+      <!-- Builder + expression -->
+      <section
+        class="mb-5 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
+        aria-labelledby="builder-heading"
+      >
+        <h2 id="builder-heading" class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500">
+          Visual builder
+        </h2>
+
+        <!-- Field grid -->
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {
+            fields.map((f, i) => (
+              <label class="flex min-w-0 flex-col gap-1">
+                <span class="text-[11px] font-medium text-zinc-300">{f.label}</span>
+                <input
+                  type="text"
+                  data-cron-field
+                  data-index={i}
+                  value={f.value}
+                  spellcheck="false"
+                  autocomplete="off"
+                  class="w-full rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-center text-sm text-emerald-400 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+                />
+                <span class="text-[10px] text-zinc-600">{f.hint}</span>
+              </label>
+            ))
+          }
+        </div>
+
+        <!-- Quick presets -->
+        <div class="mt-4 flex flex-wrap gap-2">
+          <span class="self-center text-[11px] text-zinc-500">presets:</span>
+          <button type="button" data-preset="* * * * *" class="cc-preset">every minute</button>
+          <button type="button" data-preset="*/15 * * * *" class="cc-preset">every 15 min</button>
+          <button type="button" data-preset="0 * * * *" class="cc-preset">hourly</button>
+          <button type="button" data-preset="0 0 * * *" class="cc-preset">daily midnight</button>
+          <button type="button" data-preset="0 4 * * 0" class="cc-preset">weekly (Sun)</button>
+          <button type="button" data-preset={tool.defaultCron} class="cc-preset">reset default</button>
+        </div>
+
+        <!-- Compiled expression -->
+        <div class="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <p class="text-[11px] uppercase tracking-widest text-zinc-500">Expression</p>
+            <code
+              id="cc-expression"
+              class="mt-1 block truncate rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-base text-emerald-400"
+            >
+              {tool.defaultCron}
+            </code>
+          </div>
+          <button
+            type="button"
+            id="cc-copy-cron"
+            class="shrink-0 rounded-md border border-zinc-700 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-emerald-500/50 hover:text-emerald-400"
+          >
+            copy cron
+          </button>
+        </div>
+
+        <!-- Live translation -->
+        <div class="mt-4 rounded-md border border-emerald-500/20 bg-emerald-500/5 px-3 py-3">
+          <p class="text-[11px] uppercase tracking-widest text-emerald-500/70">
+            Plain English
+          </p>
+          <p id="cc-translation" class="mt-1 text-pretty text-sm text-zinc-100">
+            &nbsp;
+          </p>
+        </div>
+      </section>
+
+      <!-- Script editor -->
+      <section
+        class="mb-5 rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
+        aria-labelledby="script-heading"
+      >
+        <div class="mb-3 flex items-center justify-between">
+          <h2 id="script-heading" class="text-[11px] uppercase tracking-widest text-zinc-500">
+            Automation template
+          </h2>
+          <span class="rounded bg-zinc-900 px-2 py-0.5 text-[10px] text-emerald-400">
+            {tool.lang}
+          </span>
+        </div>
+        <textarea
+          id="cc-script"
+          rows="14"
+          spellcheck="false"
+          autocomplete="off"
+          class="w-full resize-y rounded-md border border-zinc-700 bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-200 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+        >{tool.defaultScript}</textarea>
+      </section>
+
+      <!-- Share / Export -->
+      <section
+        class="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
+        aria-labelledby="share-heading"
+      >
+        <h2 id="share-heading" class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500">
+          Share / export configuration
+        </h2>
+        <p class="mb-3 text-xs text-zinc-400">
+          Encodes the current expression and script into a shareable link. The
+          entire state lives in the URL hash — no server, no database.
+        </p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <button
+            type="button"
+            id="cc-share"
+            class="inline-flex items-center justify-center gap-2 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20"
+          >
+            <span id="cc-share-label">copy share link</span>
+          </button>
+          <input
+            type="text"
+            id="cc-share-url"
+            readonly
+            placeholder="https://croncrunch.dev/api/v1#data=…"
+            class="min-w-0 flex-1 truncate rounded-md border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-400 outline-none"
+          />
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <style>
+    .cc-preset {
+      border-radius: 0.375rem;
+      border: 1px solid rgb(63 63 70);
+      background-color: rgb(9 9 11);
+      padding: 0.25rem 0.5rem;
+      font-size: 11px;
+      color: rgb(161 161 170);
+      transition: color 150ms, border-color 150ms;
+    }
+    .cc-preset:hover {
+      color: rgb(52 211 153);
+      border-color: rgb(16 185 129 / 0.5);
+    }
+  </style>
+
+  <script
+    is:inline
+    define:vars={{
+      toolId: tool.id,
+      defaultCron: tool.defaultCron,
+    }}
+  >
+    (function () {
+      'use strict';
+
+      /* ---------- element handles ---------- */
+      var fieldInputs = Array.prototype.slice.call(
+        document.querySelectorAll('[data-cron-field]')
+      );
+      var exprEl = document.getElementById('cc-expression');
+      var translationEl = document.getElementById('cc-translation');
+      var scriptEl = document.getElementById('cc-script');
+      var shareBtn = document.getElementById('cc-share');
+      var shareLabel = document.getElementById('cc-share-label');
+      var shareUrlEl = document.getElementById('cc-share-url');
+      var copyCronBtn = document.getElementById('cc-copy-cron');
+      var presetBtns = Array.prototype.slice.call(
+        document.querySelectorAll('[data-preset]')
+      );
+
+      /* ---------- translation matrix helpers ---------- */
+      var DAY_NAMES = [
+        'Sunday', 'Monday', 'Tuesday', 'Wednesday',
+        'Thursday', 'Friday', 'Saturday', 'Sunday',
+      ];
+      var MONTH_NAMES = [
+        '', 'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+      ];
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function ordinal(n) {
+        var num = parseInt(n, 10);
+        if (isNaN(num)) return String(n);
+        var s = ['th', 'st', 'nd', 'rd'];
+        var v = num % 100;
+        return num + (s[(v - 20) % 10] || s[v] || s[0]);
+      }
+
+      function joinList(parts) {
+        if (parts.length === 0) return '';
+        if (parts.length === 1) return parts[0];
+        if (parts.length === 2) return parts[0] + ' and ' + parts[1];
+        return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+      }
+
+      // Describe a field that may contain lists, ranges and steps.
+      function describeSet(field, mapper) {
+        var segments = String(field).split(',');
+        var parts = segments.map(function (seg) {
+          if (seg.indexOf('/') !== -1) {
+            var stepPieces = seg.split('/');
+            return 'every ' + ordinal(stepPieces[1]);
+          }
+          if (seg.indexOf('-') !== -1) {
+            var rangePieces = seg.split('-');
+            return mapper(rangePieces[0]) + ' through ' + mapper(rangePieces[1]);
+          }
+          return mapper(seg);
+        });
+        return joinList(parts);
+      }
+
+      function isStep(field) {
+        return /^\*\/\d+$/.test(field);
+      }
+      function stepValue(field) {
+        return parseInt(field.split('/')[1], 10);
+      }
+      function isPureNumber(field) {
+        return /^\d+$/.test(field);
+      }
+
+      function describeTime(min, hour) {
+        if (min === '*' && hour === '*') return 'Every minute';
+        if (isStep(min) && hour === '*') return 'Every ' + stepValue(min) + ' minutes';
+        if (min === '0' && hour === '*') return 'Every hour, on the hour';
+        if (isStep(hour)) {
+          var minTxt = min === '*' || min === '0' ? '0' : min;
+          return 'Every ' + stepValue(hour) + ' hours at minute ' + minTxt;
+        }
+        if (isPureNumber(min) && isPureNumber(hour)) {
+          return 'At ' + pad2(hour) + ':' + pad2(min);
+        }
+        if (min === '*') {
+          return 'Every minute during hour ' + describeSet(hour, function (v) { return v; });
+        }
+        if (hour === '*') {
+          return 'At minute ' + describeSet(min, function (v) { return v; }) + ' of every hour';
+        }
+        return (
+          'At minute ' + describeSet(min, function (v) { return v; }) +
+          ' past hour ' + describeSet(hour, function (v) { return v; })
+        );
+      }
+
+      function describeDom(dom) {
+        if (dom === '*' || dom === '?' || dom === '') return '';
+        if (isStep(dom)) return 'on every ' + ordinal(stepValue(dom)) + ' day of the month';
+        return 'on the ' + describeSet(dom, function (v) { return ordinal(v); });
+      }
+
+      function describeDow(dow) {
+        if (dow === '*' || dow === '?' || dow === '') return '';
+        if (isStep(dow)) return 'on every ' + ordinal(stepValue(dow)) + ' day of the week';
+        return 'on ' + describeSet(dow, function (v) {
+          var idx = parseInt(v, 10);
+          return isNaN(idx) ? v : DAY_NAMES[idx % 8] || v;
+        });
+      }
+
+      function describeMonth(mon) {
+        if (mon === '*' || mon === '?' || mon === '') return '';
+        if (isStep(mon)) return 'every ' + ordinal(stepValue(mon)) + ' month';
+        return 'in ' + describeSet(mon, function (v) {
+          var idx = parseInt(v, 10);
+          return isNaN(idx) ? v : MONTH_NAMES[idx] || v;
+        });
+      }
+
+      function translate(cronString) {
+        var f = cronString.trim().split(/\s+/);
+        if (f.length < 5) return 'Enter all five cron fields to see a translation.';
+
+        var min = f[0], hour = f[1], dom = f[2], mon = f[3], dow = f[4];
+        var time = describeTime(min, hour);
+        var domPart = describeDom(dom);
+        var dowPart = describeDow(dow);
+        var monPart = describeMonth(mon);
+
+        var dayPart = '';
+        if (domPart && dowPart) dayPart = domPart + ' and ' + dowPart;
+        else if (domPart) dayPart = domPart;
+        else if (dowPart) dayPart = dowPart;
+
+        var sentence = time;
+        if (dayPart) sentence += ' ' + dayPart;
+        if (monPart) sentence += ' ' + monPart;
+
+        sentence = sentence.replace(/\s+/g, ' ').trim();
+        return sentence.charAt(0).toUpperCase() + sentence.slice(1) + '.';
+      }
+
+      /* ---------- base64 (UTF-8 safe) ---------- */
+      function utf8ToB64(str) {
+        var bytes = new TextEncoder().encode(str);
+        var binary = '';
+        for (var i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary);
+      }
+
+      /* ---------- template <-> builder sync ---------- */
+      // The automation template embeds the schedule literally (the K8s
+      // "schedule:" line, the GitHub Actions "- cron:" line, the AWS cron(...)
+      // wrapper, or an inline comment). We keep that token in lock-step with
+      // the builder — but only until the user hand-edits the template, after
+      // which the text is theirs and we never touch it again.
+      var templateSyncEnabled = true;
+      var lastSyncedCron = defaultCron;
+
+      function replaceAllLiteral(haystack, find, replace) {
+        if (!find || find === replace) return haystack;
+        return haystack.split(find).join(replace);
+      }
+
+      /* ---------- core reactive loop ---------- */
+      function compileCron() {
+        return fieldInputs
+          .map(function (input) { return input.value.trim() || '*'; })
+          .join(' ');
+      }
+
+      function refresh() {
+        var cron = compileCron();
+        if (exprEl) exprEl.textContent = cron;
+        if (translationEl) translationEl.textContent = translate(cron);
+
+        // Live-inject the current expression into the template's schedule
+        // token, swapping the previously-synced value in place.
+        if (templateSyncEnabled && scriptEl && cron !== lastSyncedCron) {
+          scriptEl.value = replaceAllLiteral(scriptEl.value, lastSyncedCron, cron);
+        }
+        lastSyncedCron = cron;
+      }
+
+      function setFieldsFromCron(cron) {
+        var tokens = String(cron).trim().split(/\s+/);
+        fieldInputs.forEach(function (input, i) {
+          if (typeof tokens[i] === 'string') input.value = tokens[i];
+        });
+        refresh();
+      }
+
+      /* ---------- clipboard with graceful fallback ---------- */
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text);
+        }
+        return new Promise(function (resolve, reject) {
+          try {
+            var ta = document.createElement('textarea');
+            ta.value = text;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'absolute';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            resolve();
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function flashButton(btn, defaultText, successText) {
+        if (!btn) return;
+        var original = defaultText != null ? defaultText : btn.textContent;
+        btn.textContent = successText;
+        btn.classList.add('cc-success');
+        window.setTimeout(function () {
+          btn.textContent = original;
+          btn.classList.remove('cc-success');
+        }, 1800);
+      }
+
+      /* ---------- share / export engine ---------- */
+      function buildShareUrl() {
+        var payload = {
+          t: toolId,
+          c: compileCron(),
+          s: scriptEl ? scriptEl.value : '',
+        };
+        var encoded = encodeURIComponent(utf8ToB64(JSON.stringify(payload)));
+        return 'https://croncrunch.dev/api/v1#data=' + encoded;
+      }
+
+      function onShare() {
+        var url = buildShareUrl();
+        if (shareUrlEl) shareUrlEl.value = url;
+        copyText(url).then(
+          function () {
+            if (shareLabel) {
+              shareLabel.textContent = '✓ copied to clipboard';
+              shareBtn.classList.add('cc-shared');
+              window.setTimeout(function () {
+                shareLabel.textContent = 'copy share link';
+                shareBtn.classList.remove('cc-shared');
+              }, 1800);
+            }
+          },
+          function () {
+            if (shareLabel) shareLabel.textContent = 'select the link & copy';
+          }
+        );
+      }
+
+      /* ---------- restore primed state from /api/v1 ---------- */
+      function restorePrimedState() {
+        var raw;
+        try {
+          raw = window.sessionStorage.getItem('croncrunch:primed');
+        } catch (e) {
+          return;
+        }
+        if (!raw) return;
+        try {
+          var state = JSON.parse(raw);
+          window.sessionStorage.removeItem('croncrunch:primed');
+          if (!state || state.t !== toolId) return;
+          if (typeof state.c === 'string' && state.c.trim()) {
+            setFieldsFromCron(state.c);
+          }
+          if (typeof state.s === 'string' && scriptEl) {
+            // A shared link carries an intentional script — adopt it verbatim
+            // and stop auto-syncing so we never overwrite the sender's edits.
+            scriptEl.value = state.s;
+            templateSyncEnabled = false;
+            lastSyncedCron = compileCron();
+          }
+        } catch (e) {
+          /* corrupted payload — ignore and keep defaults */
+        }
+      }
+
+      /* ---------- wire up strict event listeners ---------- */
+      fieldInputs.forEach(function (input) {
+        input.addEventListener('input', refresh);
+        input.addEventListener('change', refresh);
+      });
+
+      // The moment the user hand-edits the template, hand control over to them
+      // permanently — no more automatic schedule injection.
+      if (scriptEl) {
+        scriptEl.addEventListener('input', function () {
+          templateSyncEnabled = false;
+        });
+      }
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setFieldsFromCron(btn.getAttribute('data-preset') || defaultCron);
+        });
+      });
+
+      if (copyCronBtn) {
+        copyCronBtn.addEventListener('click', function () {
+          copyText(compileCron()).then(
+            function () { flashButton(copyCronBtn, 'copy cron', '✓ copied'); },
+            function () { flashButton(copyCronBtn, 'copy cron', 'copy failed'); }
+          );
+        });
+      }
+
+      if (shareBtn) shareBtn.addEventListener('click', onShare);
+
+      /* ---------- init ---------- */
+      restorePrimedState();
+      refresh();
+    })();
+  </script>
+
+  <style is:global>
+    .cc-success,
+    .cc-shared {
+      border-color: rgb(16 185 129) !important;
+      color: rgb(52 211 153) !important;
+    }
+  </style>
+</BaseLayout>

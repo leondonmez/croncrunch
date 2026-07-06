@@ -1,0 +1,9 @@
+# croncrunch.dev — crawl directives
+# Free, zero-signup visual cron expression builder & automation sandbox.
+
+User-agent: *
+Allow: /
+# Client-side URL-hash state inflator — no indexable content.
+Disallow: /api/v1
+
+Sitemap: https://croncrunch.dev/sitemap.xml
