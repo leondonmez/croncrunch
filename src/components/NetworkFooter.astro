@@ -1,0 +1,129 @@
+---
+/**
+ * NetworkFooter — global portfolio-network footer.
+ *
+ * Renders the vibs.io product network as a responsive card grid. The current
+ * site (croncrunch) is hard-locked as "active": it is not a link (no
+ * self-referential loop for SEO), carries a subtle active border, and shows a
+ * "You are here" badge. Sibling properties open in a new tab.
+ *
+ * Mounted once at the absolute bottom of BaseLayout, so it is site-wide.
+ */
+
+/** The site this build represents — its card is rendered as active. */
+const CURRENT = 'croncrunch';
+
+const properties = [
+  {
+    id: 'sandboxmax',
+    name: 'SandboxMax',
+    tagline: 'All-in-one developer sandbox & utility toolkit.',
+    url: 'https://sandboxmax.com',
+  },
+  {
+    id: 'croncrunch',
+    name: 'CronCrunch',
+    tagline: 'Visual cron expression generator and debugger.',
+    url: 'https://croncrunch.dev',
+  },
+  {
+    id: 'mockdock',
+    name: 'MockDock',
+    tagline: 'Instant mock API endpoints and JSON hosting.',
+    url: 'https://mockdock.dev',
+  },
+];
+
+const year = new Date().getFullYear();
+---
+
+<footer
+  class="mt-auto border-t border-slate-800 bg-slate-950"
+  aria-label="Network footer"
+>
+  <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <!-- Section eyebrow -->
+    <div class="mb-6 flex items-center gap-3">
+      <span class="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+        The network
+      </span>
+      <span class="h-px flex-1 bg-slate-800" aria-hidden="true"></span>
+    </div>
+
+    <!-- Network property grid: 1-col mobile -> 3-col desktop -->
+    <ul class="grid grid-cols-1 gap-4 md:grid-cols-3">
+      {
+        properties.map((property) => {
+          const isCurrent = property.id === CURRENT;
+
+          if (isCurrent) {
+            return (
+              <li>
+                <div
+                  aria-current="page"
+                  class="flex h-full flex-col gap-2 rounded-xl border border-emerald-500/40 bg-slate-900/60 p-5 shadow-[inset_0_0_0_1px_rgba(16,185,129,0.04)]"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-sm font-semibold text-slate-100">
+                      {property.name}
+                    </span>
+                    <span class="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-400">
+                      You are here
+                    </span>
+                  </div>
+                  <p class="text-xs leading-relaxed text-slate-400">
+                    {property.tagline}
+                  </p>
+                </div>
+              </li>
+            );
+          }
+
+          return (
+            <li>
+              <a
+                href={property.url}
+                target="_blank"
+                rel="noopener"
+                class="group flex h-full flex-col gap-2 rounded-xl border border-slate-800 bg-slate-950 p-5 transition-colors duration-200 hover:border-slate-600 hover:bg-slate-900"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-slate-200 transition-colors duration-200 group-hover:text-white">
+                    {property.name}
+                  </span>
+                  <span
+                    class="text-slate-600 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-emerald-400"
+                    aria-hidden="true"
+                  >
+                    ↗
+                  </span>
+                </div>
+                <p class="text-xs leading-relaxed text-slate-400 transition-colors duration-200 group-hover:text-slate-300">
+                  {property.tagline}
+                </p>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <!-- Sub-footer: copyright + studio signature -->
+    <div
+      class="mt-8 flex flex-col gap-2 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p>© {year} croncrunch.dev · Zero signup · zero tracking.</p>
+      <p class="sm:text-right">
+        A product of{' '}
+        <a
+          href="https://vibs.io"
+          target="_blank"
+          rel="noopener"
+          class="font-medium text-slate-300 underline-offset-4 transition-colors duration-200 hover:text-emerald-400 hover:underline"
+        >
+          vibs.io
+        </a>
+      </p>
+    </div>
+  </div>
+</footer>

@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import SEOHead from '../components/SEOHead.astro';
+import NetworkFooter from '../components/NetworkFooter.astro';
 import { THEME_COLOR } from '../config';
 
 /**
@@ -29,8 +30,6 @@ const {
   ogType = 'website',
   structuredData = null,
 } = Astro.props;
-
-const year = new Date().getFullYear();
 ---
 
 <!doctype html>
@@ -55,7 +54,7 @@ const year = new Date().getFullYear();
   </head>
 
   <body
-    class="min-h-screen bg-zinc-950 text-zinc-100 font-mono antialiased selection:bg-emerald-500/30"
+    class="flex min-h-screen flex-col bg-zinc-950 text-zinc-100 font-mono antialiased selection:bg-emerald-500/30"
   >
     <!-- Skip link for keyboard & screen-reader users (a11y audit) -->
     <a
@@ -107,18 +106,6 @@ const year = new Date().getFullYear();
       <slot />
     </div>
 
-    <footer class="border-t border-zinc-800" aria-label="Site footer">
-      <div
-        class="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-6 text-xs text-zinc-500 sm:px-6"
-      >
-        <p>
-          <span class="text-emerald-400">croncrunch.dev</span> — visual cron
-          expression builder &amp; automation sandbox.
-        </p>
-        <p>
-          Zero signup · zero tracking · state lives in your URL hash. ©{year}
-        </p>
-      </div>
-    </footer>
+    <NetworkFooter />
   </body>
 </html>
