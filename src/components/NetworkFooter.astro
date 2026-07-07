@@ -32,6 +32,12 @@ const properties = [
     tagline: 'Instant mock API endpoints and JSON hosting.',
     url: 'https://mockdock.dev',
   },
+  {
+    id: 'flexr',
+    name: 'Flexr',
+    tagline: 'Interactive CSS Flexbox & Grid layout laboratory.',
+    url: 'https://flexr.dev',
+  },
 ];
 
 const year = new Date().getFullYear();
@@ -51,7 +57,7 @@ const year = new Date().getFullYear();
     </div>
 
     <!-- Network property grid: 1-col mobile -> 3-col desktop -->
-    <ul class="grid grid-cols-1 gap-4 md:grid-cols-3">
+    <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-4">
       {
         properties.map((property) => {
           const isCurrent = property.id === CURRENT;
