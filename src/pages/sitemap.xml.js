@@ -24,14 +24,26 @@ function escapeXml(value) {
 export async function GET() {
   const lastmod = new Date().toISOString();
 
+  // Standalone utility pages that live outside the tools dictionary.
+  // Add new /tools/* routes here — assert-seo-invariants.mjs fails the build
+  // if an indexable page is ever missing from this sitemap.
+  const standalonePages = [
+    { path: '/tools/cron-overlap-tracker', changefreq: 'monthly', priority: '0.8' },
+  ];
+
   const entries = [
     // Main entry point — highest priority, freshest crawl cadence.
     { loc: `${SITE_URL}/`, changefreq: 'weekly', priority: '1.0' },
-    // All 12 tool pages.
+    // All 12 dictionary-driven tool pages.
     ...toolsDictionary.map((tool) => ({
       loc: `${SITE_URL}/cron/${tool.id}`,
       changefreq: 'monthly',
       priority: '0.8',
+    })),
+    ...standalonePages.map((page) => ({
+      loc: `${SITE_URL}${page.path}`,
+      changefreq: page.changefreq,
+      priority: page.priority,
     })),
   ];
 
