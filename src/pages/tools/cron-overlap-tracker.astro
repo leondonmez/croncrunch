@@ -1,0 +1,741 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ConsoleShell from '../../components/ConsoleShell.astro';
+import { SITE_URL } from '../../config';
+
+/**
+ * Cron Overlap & Collision Matrix — /tools/cron-overlap-tracker
+ *
+ * Paste raw crontab lines, simulate a full 24-hour day minute-by-minute
+ * (1,440-cell matrix), and surface concurrency collisions as a status banner,
+ * a plain-English narrative log, and an hourly load timeline. 100% client-side:
+ * the expansion engine is a self-contained vanilla-JS parser — no scheduling
+ * runtimes, no network calls.
+ */
+
+const title =
+  'Cron Overlap & Collision Matrix — 24-Hour Crontab Conflict Tracker';
+const description =
+  'Paste raw crontab lines and instantly detect cron job collisions. Free 24-hour overlap simulator with plain-English conflict warnings.';
+
+const toolUrl = `${SITE_URL}/tools/cron-overlap-tracker`;
+
+// Default sample crontab — server-rendered into the textarea so crawlers see
+// immediate indexable value before any script mounts. Deliberately collides:
+// the backup and the */15 analytics job both fire at 02:00 every day, and the
+// weekly Stripe sync stacks a third process on Sundays.
+const SAMPLE_CRONTAB = `# Daily DB Backup
+0 2 * * * /scripts/backup.sh
+# Stripe Sync Engine
+0 2 * * 0 /scripts/stripe-sync.sh
+# Analytics Rebuild
+*/15 * * * * /scripts/analytics.js`;
+
+// Unified JSON-LD @graph: SoftwareApplication + FAQPage + HowTo.
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      '@id': `${toolUrl}#app`,
+      name: 'Cron Overlap & Collision Matrix',
+      description,
+      url: toolUrl,
+      applicationCategory: 'DeveloperApplication',
+      operatingSystem: 'All',
+      browserRequirements:
+        'Requires JavaScript. Serverless client-side state processing.',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      provider: { '@type': 'Organization', name: 'croncrunch.dev', url: SITE_URL },
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': `${toolUrl}#faq`,
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'What is a cron job collision?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'A cron collision happens when two or more scheduled jobs fire in the exact same minute. Both processes compete for CPU, memory, disk I/O, or the same database tables at once, which can degrade performance or fail jobs outright.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can overlapping cron jobs cause database deadlocks?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. If two concurrent jobs write to the same tables — for example a nightly backup and a sync engine both starting at 02:00 — they can hold conflicting locks and deadlock, or exhaust the connection pool. Staggering start minutes is the standard fix.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How do I stagger cron jobs to avoid overlap?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Offset the minute field so heavy jobs never share a start minute: move "0 2 * * *" to "10 2 * * *", or replace "*/15" with an offset step like "7-59/15". Re-simulate after each change until the collision banner reports a clean schedule.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Does this tool upload my crontab anywhere?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'No. The parser and the 1,440-minute simulation matrix run entirely in your browser with vanilla JavaScript. Nothing is sent to a server, stored, or tracked.',
+          },
+        },
+      ],
+    },
+    {
+      '@type': 'HowTo',
+      '@id': `${toolUrl}#howto`,
+      name: 'How to find crontab scheduling collisions',
+      description:
+        'Simulate a full 24-hour window from raw crontab lines and identify minutes where jobs execute concurrently.',
+      totalTime: 'PT2M',
+      step: [
+        {
+          '@type': 'HowToStep',
+          position: 1,
+          name: 'Paste your crontab',
+          text: 'Copy the output of "crontab -l" into the input workspace. Add a "# Job Name" comment line above any entry to label it in the results.',
+        },
+        {
+          '@type': 'HowToStep',
+          position: 2,
+          name: 'Pick a simulation day',
+          text: 'Choose "Today" or a specific upcoming weekday — weekly jobs (day-of-week fields) only collide on the days they actually run.',
+        },
+        {
+          '@type': 'HowToStep',
+          position: 3,
+          name: 'Run the 24-hour simulation',
+          text: 'Click "Simulate 24-Hour Schedule". Every expression is evaluated against all 1,440 minutes of the selected day.',
+        },
+        {
+          '@type': 'HowToStep',
+          position: 4,
+          name: 'Read the collision report',
+          text: 'The status banner grades the worst overlap, the narrative log names exactly which processes fire together and when, and the timeline highlights heavy hours.',
+        },
+        {
+          '@type': 'HowToStep',
+          position: 5,
+          name: 'Stagger and re-check',
+          text: 'Offset the minute fields of colliding jobs, then re-simulate until the banner reports a clean schedule.',
+        },
+      ],
+    },
+  ],
+};
+---
+
+<BaseLayout title={title} description={description} structuredData={structuredData}>
+  <div class="flex flex-col gap-6 lg:flex-row">
+    <ConsoleShell />
+
+    <main class="min-w-0 flex-1">
+      <!-- Header -->
+      <header class="mb-5">
+        <p class="mb-1 text-[11px] uppercase tracking-widest text-zinc-500">
+          /tools/cron-overlap-tracker
+        </p>
+        <h1 class="text-balance text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">
+          Cron Overlap &amp; Collision Matrix
+        </h1>
+        <p class="mt-2 max-w-2xl text-pretty text-sm leading-relaxed text-zinc-400">
+          Paste raw <code class="text-emerald-400">crontab -l</code> lines and
+          simulate a rolling 24-hour window minute-by-minute. Jobs that fire in
+          the same minute block are flagged as collision risks — before they
+          deadlock your database at 2:00 AM.
+        </p>
+      </header>
+
+      <div class="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <!-- ============ LEFT: INPUT WORKSPACE ============ -->
+        <section
+          class="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5"
+          aria-labelledby="input-heading"
+        >
+          <h2 id="input-heading" class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500">
+            Crontab input workspace
+          </h2>
+          <p class="mb-2 text-xs text-zinc-400">
+            One job per line. Prefix a line with
+            <code class="text-emerald-400"># Name</code> to label the job below it.
+          </p>
+
+          <textarea
+            id="ct-input"
+            rows="12"
+            spellcheck="false"
+            autocomplete="off"
+            aria-label="Crontab configuration input"
+            class="w-full resize-y rounded-md border border-zinc-700 bg-zinc-950 p-3 text-xs leading-relaxed text-zinc-200 outline-none transition-colors focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40"
+          >{SAMPLE_CRONTAB}</textarea>
+
+          <div class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <button
+              type="button"
+              id="ct-simulate"
+              class="inline-flex items-center justify-center gap-2 rounded-md border border-emerald-500/50 bg-emerald-500/10 px-4 py-2 text-sm font-medium text-emerald-400 transition-colors hover:bg-emerald-500/20"
+            >
+              Simulate 24-Hour Schedule
+            </button>
+
+            <label class="flex items-center gap-2 text-xs text-zinc-400">
+              <span class="shrink-0">Simulation day</span>
+              <select
+                id="ct-day"
+                aria-label="Simulation day"
+                class="rounded-md border border-zinc-700 bg-zinc-950 px-2 py-2 text-xs text-zinc-200 outline-none transition-colors focus:border-emerald-500"
+              >
+                <option value="today" selected>Today</option>
+                <option value="0">Next Sunday</option>
+                <option value="1">Next Monday</option>
+                <option value="2">Next Tuesday</option>
+                <option value="3">Next Wednesday</option>
+                <option value="4">Next Thursday</option>
+                <option value="5">Next Friday</option>
+                <option value="6">Next Saturday</option>
+              </select>
+            </label>
+          </div>
+
+          <!-- Parse errors -->
+          <div
+            id="ct-errors"
+            class="mt-3 hidden rounded-md border border-red-500/30 bg-red-500/5 px-3 py-2 text-xs text-red-400"
+            role="alert"
+          ></div>
+        </section>
+
+        <!-- ============ RIGHT: OUTPUT & VISUALIZATIONS ============ -->
+        <section class="flex min-w-0 flex-col gap-4" aria-labelledby="output-heading">
+          <h2 id="output-heading" class="sr-only">Simulation output</h2>
+
+          <!-- System Load Warning Indicator -->
+          <div
+            id="ct-banner"
+            role="status"
+            aria-live="polite"
+            class="flex items-start gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-4 py-3"
+          >
+            <span id="ct-banner-icon" class="mt-0.5 shrink-0 text-base" aria-hidden="true">○</span>
+            <div class="min-w-0">
+              <p id="ct-banner-title" class="text-sm font-semibold text-zinc-200">
+                Awaiting simulation
+              </p>
+              <p id="ct-banner-detail" class="mt-0.5 text-xs leading-relaxed text-zinc-400">
+                Run the 24-hour schedule simulation to grade collision risk.
+              </p>
+            </div>
+          </div>
+
+          <!-- Visual Timeline -->
+          <div class="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+            <div class="mb-3 flex items-baseline justify-between gap-2">
+              <h3 class="text-[11px] uppercase tracking-widest text-zinc-500">
+                24-hour load timeline
+              </h3>
+              <span id="ct-peak" class="text-[10px] tabular-nums text-zinc-500"></span>
+            </div>
+
+            <div id="ct-chart-wrap" class="relative">
+              <!-- Recessive gridlines -->
+              <div class="pointer-events-none absolute inset-x-0 top-0 h-36" aria-hidden="true">
+                <div class="absolute inset-x-0 top-0 border-t border-zinc-800/70"></div>
+                <div class="absolute inset-x-0 top-1/2 border-t border-zinc-800/70"></div>
+              </div>
+              <!-- Bars -->
+              <div
+                id="ct-chart"
+                class="grid h-36 items-end gap-[2px]"
+                style="grid-template-columns: repeat(24, minmax(0, 1fr));"
+                role="img"
+                aria-label="Hourly cron execution load for the simulated day"
+              ></div>
+              <!-- Hover tooltip -->
+              <div
+                id="ct-tip"
+                class="pointer-events-none absolute z-10 hidden max-w-[16rem] rounded-md border border-zinc-700 bg-zinc-950 px-2.5 py-2 text-[11px] leading-relaxed text-zinc-300 shadow-lg"
+              ></div>
+            </div>
+
+            <!-- Hour axis -->
+            <div
+              class="mt-1.5 flex justify-between text-[10px] tabular-nums text-zinc-600"
+              aria-hidden="true"
+            >
+              <span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:59</span>
+            </div>
+
+            <!-- Severity legend: shape + label, never color alone -->
+            <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-400">
+              <li class="flex items-center gap-1.5">
+                <span class="inline-block h-2.5 w-2.5 rounded-[3px]" style="background:#10b981" aria-hidden="true"></span>
+                clear (≤1 job/minute)
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="inline-block h-2.5 w-2.5 rounded-[3px]" style="background:#f59e0b" aria-hidden="true"></span>
+                2 concurrent
+              </li>
+              <li class="flex items-center gap-1.5">
+                <span class="inline-block h-2.5 w-2.5 rounded-[3px]" style="background:#ef4444" aria-hidden="true"></span>
+                ▲ 3+ concurrent
+              </li>
+            </ul>
+          </div>
+
+          <!-- Natural Language Narrative Log -->
+          <div class="rounded-lg border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+            <h3 class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500">
+              Narrative log
+            </h3>
+            <div
+              id="ct-narrative"
+              class="space-y-2 text-xs leading-relaxed text-zinc-300"
+            >
+              <p class="text-zinc-500">
+                The chronological collision narrative renders here after
+                simulation.
+              </p>
+            </div>
+            <noscript>
+              <p class="mt-2 text-xs text-amber-400">
+                JavaScript is required to run the client-side simulation
+                engine. The sample crontab above shows the expected input
+                format.
+              </p>
+            </noscript>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script is:inline>
+    (function () {
+      'use strict';
+
+      /* ================= element handles ================= */
+      var inputEl = document.getElementById('ct-input');
+      var dayEl = document.getElementById('ct-day');
+      var simulateBtn = document.getElementById('ct-simulate');
+      var errorsEl = document.getElementById('ct-errors');
+      var bannerEl = document.getElementById('ct-banner');
+      var bannerIcon = document.getElementById('ct-banner-icon');
+      var bannerTitle = document.getElementById('ct-banner-title');
+      var bannerDetail = document.getElementById('ct-banner-detail');
+      var chartEl = document.getElementById('ct-chart');
+      var chartWrap = document.getElementById('ct-chart-wrap');
+      var tipEl = document.getElementById('ct-tip');
+      var peakEl = document.getElementById('ct-peak');
+      var narrativeEl = document.getElementById('ct-narrative');
+
+      /* ================= constants ================= */
+      var STATUS = {
+        ok:   { color: '#10b981', border: 'rgba(16,185,129,0.4)',  bg: 'rgba(16,185,129,0.06)' },
+        warn: { color: '#f59e0b', border: 'rgba(245,158,11,0.4)',  bg: 'rgba(245,158,11,0.06)' },
+        crit: { color: '#ef4444', border: 'rgba(239,68,68,0.4)',   bg: 'rgba(239,68,68,0.06)' },
+      };
+      var DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+      var MONTH_ALIASES = { JAN:1,FEB:2,MAR:3,APR:4,MAY:5,JUN:6,JUL:7,AUG:8,SEP:9,OCT:10,NOV:11,DEC:12 };
+      var DOW_ALIASES = { SUN:0,MON:1,TUE:2,WED:3,THU:4,FRI:5,SAT:6 };
+      var SHORTCUTS = {
+        '@hourly':  '0 * * * *',
+        '@daily':   '0 0 * * *',
+        '@midnight':'0 0 * * *',
+        '@weekly':  '0 0 * * 0',
+        '@monthly': '0 0 1 * *',
+        '@annually':'0 0 1 1 *',
+        '@yearly':  '0 0 1 1 *',
+      };
+      var NUMBER_WORDS = ['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+
+      /* ================= cron expansion engine ================= */
+
+      // Resolve a single token to an integer, honoring name aliases.
+      function tokenValue(token, aliases) {
+        var t = String(token).trim().toUpperCase();
+        if (aliases && Object.prototype.hasOwnProperty.call(aliases, t)) return aliases[t];
+        if (!/^\d+$/.test(t)) return null;
+        return parseInt(t, 10);
+      }
+
+      // Expand one cron field into a Set of integers within [min, max].
+      // Supports: * , ranges a-b, lists, steps */n and a-b/n and a/n.
+      function parseField(field, min, max, aliases, isDow) {
+        var out = new Set();
+        var f = String(field).trim();
+        if (!f) return null;
+        var segments = f.split(',');
+        for (var s = 0; s < segments.length; s++) {
+          var seg = segments[s].trim();
+          if (!seg) return null;
+          var step = 1;
+          var slash = seg.indexOf('/');
+          var hasStep = slash !== -1;
+          if (hasStep) {
+            step = parseInt(seg.slice(slash + 1), 10);
+            if (!isFinite(step) || step < 1) return null;
+            seg = seg.slice(0, slash);
+          }
+          var lo, hi;
+          if (seg === '*' || seg === '?') {
+            lo = min; hi = max;
+          } else {
+            var dash = seg.indexOf('-');
+            if (dash > 0) {
+              lo = tokenValue(seg.slice(0, dash), aliases);
+              hi = tokenValue(seg.slice(dash + 1), aliases);
+            } else {
+              lo = tokenValue(seg, aliases);
+              // Vixie "N/step" means start at N, run to max.
+              hi = hasStep ? max : lo;
+            }
+          }
+          var ceiling = isDow ? 7 : max;
+          if (lo === null || hi === null || lo < min || hi > ceiling || lo > hi) return null;
+          for (var v = lo; v <= hi; v += step) {
+            out.add(isDow && v === 7 ? 0 : v);
+          }
+        }
+        return out;
+      }
+
+      // Parse the raw textarea into labelled jobs + errors.
+      function parseCrontab(text) {
+        var jobs = [];
+        var errors = [];
+        var pendingLabel = null;
+        var lines = String(text).split('\n');
+
+        for (var i = 0; i < lines.length; i++) {
+          var raw = lines[i];
+          var line = raw.trim();
+          if (!line) { pendingLabel = null; continue; }
+
+          if (line.charAt(0) === '#') {
+            var label = line.replace(/^#+\s*/, '').trim();
+            pendingLabel = label || null;
+            continue;
+          }
+
+          // Skip environment assignments (SHELL=/bin/sh, MAILTO=…).
+          if (/^[A-Za-z_][A-Za-z0-9_]*\s*=/.test(line)) { pendingLabel = null; continue; }
+
+          // Expand @shortcuts.
+          if (line.charAt(0) === '@') {
+            var m = line.match(/^(@\S+)\s*(.*)$/);
+            var shortcut = m ? m[1].toLowerCase() : '';
+            if (SHORTCUTS[shortcut]) {
+              line = SHORTCUTS[shortcut] + ' ' + (m[2] || '');
+            } else {
+              errors.push('Line ' + (i + 1) + ': unsupported shortcut "' + shortcut + '" (e.g. @reboot has no clock schedule).');
+              pendingLabel = null;
+              continue;
+            }
+          }
+
+          var parts = line.split(/\s+/);
+          if (parts.length < 5) {
+            errors.push('Line ' + (i + 1) + ': expected 5 cron fields, found ' + parts.length + '.');
+            pendingLabel = null;
+            continue;
+          }
+
+          var minutes = parseField(parts[0], 0, 59, null, false);
+          var hours   = parseField(parts[1], 0, 23, null, false);
+          var dom     = parseField(parts[2], 1, 31, null, false);
+          var months  = parseField(parts[3], 1, 12, MONTH_ALIASES, false);
+          var dow     = parseField(parts[4], 0, 6, DOW_ALIASES, true);
+
+          if (!minutes || !hours || !dom || !months || !dow) {
+            errors.push('Line ' + (i + 1) + ': could not parse "' + parts.slice(0, 5).join(' ') + '".');
+            pendingLabel = null;
+            continue;
+          }
+
+          var command = parts.slice(5).join(' ');
+          jobs.push({
+            id: pendingLabel || command || parts.slice(0, 5).join(' '),
+            cron: parts.slice(0, 5).join(' '),
+            minutes: minutes,
+            hours: hours,
+            dom: dom,
+            months: months,
+            dow: dow,
+            // Vixie day rule: dom/dow are OR'd only when BOTH are restricted.
+            domRestricted: parts[2].charAt(0) !== '*',
+            dowRestricted: parts[4].charAt(0) !== '*',
+          });
+          pendingLabel = null;
+        }
+        return { jobs: jobs, errors: errors };
+      }
+
+      // Does this job run at all on the given calendar date?
+      function jobRunsOnDate(job, date) {
+        if (!job.months.has(date.getMonth() + 1)) return false;
+        var domHit = job.dom.has(date.getDate());
+        var dowHit = job.dow.has(date.getDay());
+        if (job.domRestricted && job.dowRestricted) return domHit || dowHit;
+        return domHit && dowHit;
+      }
+
+      /* ================= execution matrix loop ================= */
+
+      // Build the 1,440-minute matrix: matrix[i] = array of job ids firing then.
+      function buildMatrix(jobs, date) {
+        var matrix = new Array(1440);
+        for (var i = 0; i < 1440; i++) matrix[i] = [];
+        jobs.forEach(function (job) {
+          if (!jobRunsOnDate(job, date)) return;
+          job.hours.forEach(function (h) {
+            job.minutes.forEach(function (m) {
+              matrix[h * 60 + m].push(job.id);
+            });
+          });
+        });
+        return matrix;
+      }
+
+      function analyze(matrix) {
+        var collisions = [];
+        var maxConc = 0;
+        var hourStats = [];
+        for (var h = 0; h < 24; h++) hourStats.push({ executions: 0, maxConc: 0, jobs: new Set() });
+        for (var i = 0; i < 1440; i++) {
+          var cell = matrix[i];
+          var n = cell.length;
+          if (n === 0) continue;
+          var hs = hourStats[Math.floor(i / 60)];
+          hs.executions += n;
+          if (n > hs.maxConc) hs.maxConc = n;
+          cell.forEach(function (id) { hs.jobs.add(id); });
+          if (n > maxConc) maxConc = n;
+          if (n >= 2) collisions.push({ minute: i, jobs: cell.slice() });
+        }
+        return { collisions: collisions, maxConc: maxConc, hourStats: hourStats };
+      }
+
+      /* ================= formatting helpers ================= */
+      function fmtTime(minuteIndex) {
+        var h = Math.floor(minuteIndex / 60);
+        var m = minuteIndex % 60;
+        var h12 = ((h + 11) % 12) + 1;
+        var ampm = h < 12 ? 'AM' : 'PM';
+        return h12 + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+      }
+
+      function numberWord(n) {
+        return n <= 10 ? NUMBER_WORDS[n] : String(n);
+      }
+
+      function joinNames(names) {
+        var quoted = names.map(function (n) { return '‘' + n + '’'; });
+        if (quoted.length === 1) return quoted[0];
+        if (quoted.length === 2) return quoted[0] + ' and ' + quoted[1];
+        return quoted.slice(0, -1).join(', ') + ' and ' + quoted[quoted.length - 1];
+      }
+
+      function resolveSimulationDate() {
+        var now = new Date();
+        var choice = dayEl.value;
+        if (choice === 'today') return now;
+        var target = parseInt(choice, 10);
+        var diff = (target - now.getDay() + 7) % 7;
+        if (diff === 0) diff = 7; // "Next Sunday" on a Sunday = a week out
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + diff);
+        return d;
+      }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      /* ================= renderers ================= */
+
+      function renderBanner(maxConc, collisionCount) {
+        var s, icon, title, detail;
+        if (maxConc >= 3) {
+          s = STATUS.crit; icon = '▲';
+          title = 'High Collision Alert — server resource exhaustion or deadlocks possible';
+          detail = collisionCount + ' collision minute' + (collisionCount === 1 ? '' : 's') +
+            ' detected, peaking at ' + maxConc + ' jobs firing in the same minute block.';
+        } else if (maxConc === 2) {
+          s = STATUS.warn; icon = '◆';
+          title = 'Minor Collision Risk — 2 jobs triggering concurrently';
+          detail = collisionCount + ' minute block' + (collisionCount === 1 ? '' : 's') +
+            ' where two processes start simultaneously. Stagger the minute fields to clear it.';
+        } else {
+          s = STATUS.ok; icon = '●';
+          title = 'Clean schedule — no concurrent executions';
+          detail = 'No minute in the simulated 24-hour window fires more than one job.';
+        }
+        bannerIcon.textContent = icon;
+        bannerIcon.style.color = s.color;
+        bannerTitle.textContent = title;
+        bannerEl.style.borderColor = s.border;
+        bannerEl.style.background = s.bg;
+        bannerDetail.textContent = detail;
+      }
+
+      function renderTimeline(hourStats) {
+        chartEl.textContent = '';
+        var peak = 0;
+        hourStats.forEach(function (h) { if (h.executions > peak) peak = h.executions; });
+        peakEl.textContent = peak > 0 ? 'peak ' + peak + ' runs/hr' : '';
+
+        hourStats.forEach(function (h, hour) {
+          var cell = el('div', 'relative flex h-full flex-col items-stretch justify-end');
+          cell.setAttribute('tabindex', '0');
+          var sev = h.maxConc >= 3 ? STATUS.crit : h.maxConc === 2 ? STATUS.warn : STATUS.ok;
+          var label =
+            String(hour).padStart(2, '0') + ':00–' + String(hour).padStart(2, '0') + ':59 — ' +
+            h.executions + ' execution' + (h.executions === 1 ? '' : 's') +
+            (h.maxConc >= 2 ? ', peak ' + h.maxConc + ' concurrent' : '') +
+            (h.jobs.size ? ' · ' + Array.from(h.jobs).join(', ') : '');
+          cell.setAttribute('role', 'img');
+          cell.setAttribute('aria-label', label);
+          cell.dataset.tip = label;
+
+          if (h.maxConc >= 3) {
+            // Shape marker: severity is never color-alone.
+            var marker = el('span', 'absolute -top-4 left-1/2 -translate-x-1/2 text-[9px]', '▲');
+            marker.style.color = sev.color;
+            marker.setAttribute('aria-hidden', 'true');
+            cell.appendChild(marker);
+          }
+
+          var bar = el('div', 'w-full rounded-t-[4px]');
+          if (h.executions === 0) {
+            bar.style.height = '2px';
+            bar.style.background = 'rgb(39 39 42)'; // zinc-800 stub
+          } else {
+            bar.style.height = Math.max(6, Math.round((h.executions / peak) * 100)) + '%';
+            bar.style.background = sev.color;
+          }
+          cell.appendChild(bar);
+          chartEl.appendChild(cell);
+        });
+      }
+
+      function renderNarrative(result, jobs, date) {
+        narrativeEl.textContent = '';
+        var dayName = DAY_NAMES[date.getDay()];
+
+        if (jobs.length === 0) {
+          narrativeEl.appendChild(el('p', 'text-zinc-500',
+            'No valid cron entries found. Paste crontab lines into the workspace and simulate again.'));
+        return;
+        }
+
+        var collisions = result.collisions;
+        if (collisions.length === 0) {
+          narrativeEl.appendChild(el('p', '',
+            'On ' + dayName + ', every scheduled process starts in its own minute block. No collisions detected across the 24-hour window.'));
+        } else {
+          var CAP = 15;
+          collisions.slice(0, CAP).forEach(function (c) {
+            var unique = Array.from(new Set(c.jobs));
+            narrativeEl.appendChild(el('p', '',
+              'At ' + fmtTime(c.minute) + ' on ' + dayName + ', ' + numberWord(unique.length) +
+              ' conflicting processes will execute simultaneously: ' + joinNames(unique) + '.'));
+          });
+          if (collisions.length > CAP) {
+            narrativeEl.appendChild(el('p', 'text-zinc-500',
+              '…plus ' + (collisions.length - CAP) + ' more collision window' +
+              (collisions.length - CAP === 1 ? '' : 's') + ' in this 24-hour period.'));
+          }
+        }
+
+        // Per-job cadence summary.
+        var summary = el('div', 'mt-3 border-t border-zinc-800 pt-3 space-y-1 text-zinc-400');
+        jobs.forEach(function (job) {
+          var fires = 0;
+          var first = -1;
+          if (jobRunsOnDate(job, date)) {
+            job.hours.forEach(function (h) {
+              job.minutes.forEach(function (m) {
+                fires++;
+                var idx = h * 60 + m;
+                if (first === -1 || idx < first) first = idx;
+              });
+            });
+          }
+          var text = fires === 0
+            ? '‘' + job.id + '’ (' + job.cron + ') does not run on ' + dayName + '.'
+            : '‘' + job.id + '’ (' + job.cron + ') executes ' + fires + ' time' +
+              (fires === 1 ? '' : 's') + ', first at ' + fmtTime(first) + '.';
+          summary.appendChild(el('p', '', text));
+        });
+        narrativeEl.appendChild(summary);
+      }
+
+      function renderErrors(errors) {
+        if (errors.length === 0) {
+          errorsEl.classList.add('hidden');
+          errorsEl.textContent = '';
+          return;
+        }
+        errorsEl.classList.remove('hidden');
+        errorsEl.textContent = '';
+        errors.forEach(function (e) { errorsEl.appendChild(el('p', '', e)); });
+      }
+
+      /* ================= tooltip layer ================= */
+      function showTip(cell) {
+        var text = cell.dataset.tip;
+        if (!text) return;
+        tipEl.textContent = text;
+        tipEl.classList.remove('hidden');
+        var wrapRect = chartWrap.getBoundingClientRect();
+        var cellRect = cell.getBoundingClientRect();
+        var left = cellRect.left - wrapRect.left + cellRect.width / 2;
+        tipEl.style.top = '-8px';
+        tipEl.style.transform = 'translate(-50%, -100%)';
+        // Clamp horizontally inside the wrap.
+        var half = tipEl.offsetWidth / 2;
+        left = Math.max(half, Math.min(wrapRect.width - half, left));
+        tipEl.style.left = left + 'px';
+      }
+      function hideTip() {
+        tipEl.classList.add('hidden');
+      }
+      chartEl.addEventListener('mouseover', function (e) {
+        var cell = e.target.closest('[data-tip]');
+        if (cell) showTip(cell);
+      });
+      chartEl.addEventListener('mouseout', hideTip);
+      chartEl.addEventListener('focusin', function (e) {
+        var cell = e.target.closest('[data-tip]');
+        if (cell) showTip(cell);
+      });
+      chartEl.addEventListener('focusout', hideTip);
+
+      /* ================= main loop ================= */
+      function simulate() {
+        var parsed = parseCrontab(inputEl.value);
+        renderErrors(parsed.errors);
+        var date = resolveSimulationDate();
+        var matrix = buildMatrix(parsed.jobs, date);
+        var result = analyze(matrix);
+        renderBanner(result.maxConc, result.collisions.length);
+        renderTimeline(result.hourStats);
+        renderNarrative(result, parsed.jobs, date);
+      }
+
+      simulateBtn.addEventListener('click', simulate);
+      dayEl.addEventListener('change', simulate);
+
+      // Prime the output with the server-rendered sample on first paint.
+      simulate();
+    })();
+  </script>
+</BaseLayout>
