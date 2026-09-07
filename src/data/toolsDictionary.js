@@ -108,9 +108,9 @@ echo "[cleanup] finished at $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
   },
   {
     id: 'aws-eventbridge-format',
-    title: 'AWS EventBridge Cron Format (0 0 * * ? *)',
+    title: 'Free AWS EventBridge Scheduler — Build Cron Expressions',
     description:
-      'Translate standard cron to the 6-field AWS EventBridge format "0 0 * * ? *". Visual builder with a ready EventBridge target JSON.',
+      'Create AWS EventBridge schedules with a free 6-field cron builder. Validate syntax, generate target JSON, no signup needed.',
     keywords: [
       'aws eventbridge cron',
       'eventbridge cron format',
@@ -142,9 +142,9 @@ echo "[cleanup] finished at $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
   },
   {
     id: 'kubernetes-cronjob-yaml',
-    title: 'Kubernetes CronJob YAML Generator (0 1 * * *)',
+    title: 'Free Kubernetes CronJob Builder — Generate YAML Manifests Instantly',
     description:
-      'Generate a valid Kubernetes CronJob manifest for the "0 1 * * *" schedule. Visual builder with a production-ready K8s YAML template.',
+      'Build Kubernetes CronJob YAML manifests with a free visual editor. Validate cron syntax, copy-paste ready code, no signup required.',
     keywords: [
       'kubernetes cronjob yaml',
       'k8s cronjob schedule',
@@ -187,9 +187,9 @@ spec:
   },
   {
     id: 'github-actions-schedule',
-    title: 'GitHub Actions Cron Schedule (30 5 * * 1)',
+    title: 'Free GitHub Actions Scheduler — Build & Test Cron Schedules',
     description:
-      'Build the "30 5 * * 1" schedule for GitHub Actions (Mondays 05:30 UTC). Visual builder with a copy-paste workflow YAML block.',
+      'Build GitHub Actions workflow schedules with a free visual cron editor. Test syntax, translate to plain English, export YAML instantly.',
     keywords: [
       'github actions cron',
       'workflow schedule cron',
