@@ -8,6 +8,46 @@ const title = 'croncrunch — Free Online Cron Builder & Scheduler (No Signup)';
 const description =
   'Free online cron expression builder. Create, test, translate and export cron schedules for AWS, Kubernetes, GitHub Actions & more. Zero account required.';
 
+// Homepage FAQ schema (Priority 2: per-page structured data enhancement)
+const homepageFaqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: 'What is croncrunch?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'croncrunch.dev is a free online visual cron expression builder. Use it to create, test, translate, and export cron schedules for AWS, Kubernetes, GitHub Actions, and 10+ other platforms. No signup required.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is croncrunch free?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, croncrunch is completely free with zero limitations. Build unlimited schedules, test cron syntax, share configurations, and export to any platform at no cost.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'How do I use croncrunch to create a schedule?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Pick a platform (GitHub Actions, Kubernetes, etc.), adjust the five cron fields using the visual builder, and watch the plain-English translation update in real-time. Then copy the generated config or export the shareable link.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I save or share my cron schedules?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Use the Share button to encode your configuration into a URL. Share the link with teammates, and they can view and edit it without signing up or installing anything.',
+      },
+    },
+  ],
+};
+
 // WebSite + WebApplication schema describing the platform entry point.
 const structuredData = [
   {
@@ -34,6 +74,7 @@ const structuredData = [
       priceCurrency: 'USD',
     },
   },
+  homepageFaqSchema,
 ];
 ---
 

@@ -31,8 +31,66 @@ const fields = tokens.map((value, i) => ({
 const title = tool.title;
 const description = tool.description;
 
+// Build breadcrumb trail for structured data (Priority 2: breadcrumb schema)
+const breadcrumbItems = [
+  { name: 'Home', url: SITE_URL },
+  { name: 'Cron Tools', url: `${SITE_URL}/cron` },
+  { name: tool.title, url: `${SITE_URL}/cron/${tool.id}` },
+];
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: breadcrumbItems.map((item, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    name: item.name,
+    item: item.url,
+  })),
+};
+
+// FAQ Schema for common questions on cron scheduling (Priority 2: per-tool FAQ)
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: [
+    {
+      '@type': 'Question',
+      name: `What is a cron expression and how does ${tool.id.split('-').join(' ')} use it?`,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: `A cron expression uses 5 fields (minute, hour, day of month, month, day of week) to define when a job runs. ${tool.blurb}`,
+      },
+    },
+    {
+      '@type': 'Question',
+      name: `Can I test my ${tool.id.split('-').join(' ')} schedule before deploying?`,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. croncrunch translates your cron expression to plain English in real-time, so you can verify the exact timing before deployment. No sign-up or installation required.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Is croncrunch free?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes, croncrunch.dev is completely free. Build, test, translate, and share unlimited cron schedules with zero cost and zero account creation required.',
+      },
+    },
+    {
+      '@type': 'Question',
+      name: 'Can I share my cron schedule with teammates?',
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: 'Yes. Use the Share button to encode your schedule into a URL. Share the link with teammates, and they can view and edit the schedule directly without any setup.',
+      },
+    },
+  ],
+};
+
 // WebApplication structured data for rich results on each tool page.
-const structuredData = {
+const webAppSchema = {
   '@context': 'https://schema.org',
   '@type': 'WebApplication',
   name: tool.title,
@@ -53,6 +111,12 @@ const structuredData = {
     name: 'croncrunch.dev',
     url: SITE_URL,
   },
+};
+
+// Combine all schemas in @graph for priority 2 SEO (structured data enhancement)
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@graph': [webAppSchema, breadcrumbSchema, faqSchema],
 };
 ---
 
