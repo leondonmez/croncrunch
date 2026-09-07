@@ -206,6 +206,55 @@ const structuredData = {
           />
         </div>
       </section>
+
+      <!-- Rich content sections for keyword targeting (Priority 1 SEO) -->
+      {
+        tool.richContent && tool.richContent.length > 0 && (
+          <section class="mb-5 space-y-4 rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 sm:p-5">
+            {tool.richContent.map((section) => (
+              <article>
+                <h2 class="mb-2 text-base font-bold tracking-tight text-zinc-100">
+                  {section.heading}
+                </h2>
+                <p class="text-sm leading-relaxed text-zinc-400">
+                  {section.content}
+                </p>
+              </article>
+            ))}
+          </section>
+        )
+      }
+
+      <!-- Cross-linking to related tools for SEO (Priority 1) -->
+      {
+        toolsDictionary.length > 0 && (
+          <section class="rounded-lg border border-zinc-800 bg-zinc-900/20 p-4 sm:p-5">
+            <h2 class="mb-3 text-[11px] uppercase tracking-widest text-zinc-500">
+              Related tools
+            </h2>
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {
+                toolsDictionary
+                  .filter((t) => t.id !== tool.id)
+                  .slice(0, 4)
+                  .map((relatedTool) => (
+                    <a
+                      href={`/cron/${relatedTool.id}`}
+                      class="group rounded-md border border-zinc-800 p-3 transition-colors hover:border-emerald-500/60 hover:bg-zinc-900"
+                    >
+                      <div class="text-xs font-medium text-emerald-400 group-hover:text-emerald-300">
+                        {relatedTool.title}
+                      </div>
+                      <div class="mt-1 text-[11px] text-zinc-400 group-hover:text-zinc-300">
+                        {relatedTool.blurb}
+                      </div>
+                    </a>
+                  ))
+              }
+            </div>
+          </section>
+        )
+      }
     </main>
   </div>
 

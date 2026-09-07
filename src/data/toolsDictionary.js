@@ -121,6 +121,20 @@ echo "[cleanup] finished at $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
     defaultCron: '0 0 * * ? *',
     lang: 'json',
     blurb: 'AWS EventBridge 6-field cron — note the "?" day-of-week token.',
+    richContent: [
+      {
+        heading: 'AWS EventBridge Cron Syntax (6-Field Format)',
+        content: 'AWS EventBridge uses a 6-field cron format (adds seconds), with a special "?" token for day-of-week/day-of-month. Use croncrunch to build and validate your schedule, then generate the JSON configuration for your EventBridge rule. The builder handles the AWS-specific syntax variations automatically.'
+      },
+      {
+        heading: 'EventBridge Schedule Expressions and Lambda Targets',
+        content: 'Define cron-based event rules to trigger Lambda functions, SNS topics, or other AWS services on schedule. croncrunch validates your expression syntax before you deploy, preventing silent EventBridge rule failures.'
+      },
+      {
+        heading: 'Deploy AWS EventBridge Rules',
+        content: 'Once generated, use the AWS Console or CLI to create your rule: aws events put-rule --name my-rule --schedule-expression "cron(0 0 * * ? *)" --state ENABLED. Add Lambda targets with put-targets to define what runs when the schedule fires.'
+      }
+    ],
     defaultScript: `{
   "Name": "croncrunch-daily-trigger",
   "ScheduleExpression": "cron(0 0 * * ? *)",
@@ -155,6 +169,20 @@ echo "[cleanup] finished at $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
     defaultCron: '0 1 * * *',
     lang: 'yaml',
     blurb: 'Kubernetes CronJob at 01:00 daily — full manifest included.',
+    richContent: [
+      {
+        heading: 'Complete Kubernetes CronJob YAML Example',
+        content: 'Kubernetes CronJobs use standard 5-field cron syntax just like Unix cron and GitHub Actions. Use the builder to construct your schedule, then copy the generated YAML manifest directly into your cluster. Each CronJob manifest includes concurrency policy, history limits, and resource constraints.'
+      },
+      {
+        heading: 'Cron Schedule to Kubernetes Manifest',
+        content: 'Start with a cron expression (e.g., "0 1 * * *" for daily at 01:00 UTC), use croncrunch to validate it, and instantly generate a production-ready manifest. The tool handles proper YAML formatting, escaping, and best practices so you don\'t have to.'
+      },
+      {
+        heading: 'Deploy Your CronJob to Kubernetes',
+        content: 'Once generated, apply your manifest with kubectl: kubectl apply -f cronjob.yaml. Monitor execution with kubectl get cronjobs and kubectl describe cronjob <name>.'
+      }
+    ],
     defaultScript: `apiVersion: batch/v1
 kind: CronJob
 metadata:
@@ -200,6 +228,20 @@ spec:
     defaultCron: '30 5 * * 1',
     lang: 'yaml',
     blurb: 'GitHub Actions weekly run — Mondays at 05:30 UTC.',
+    richContent: [
+      {
+        heading: 'GitHub Actions Cron Scheduler Tutorial',
+        content: 'GitHub Actions uses standard 5-field cron syntax to schedule workflows. Use the visual builder above to construct your schedule, test the cron expression, and instantly generate copy-paste-ready YAML. No signup required—just build, validate, and export.'
+      },
+      {
+        heading: 'GitHub Scheduler Syntax: Minute, Hour, Day of Month, Month, Day of Week',
+        content: 'Each field controls when your GitHub Actions workflow runs. The builder validates your cron expression in real-time, showing you exactly when your automation will trigger. Common patterns: "30 5 * * 1" (Mondays at 05:30), "0 0 * * *" (daily at midnight), "*/30 * * * *" (every 30 minutes).'
+      },
+      {
+        heading: 'Export to GitHub Workflows',
+        content: 'Once you\'ve built and tested your cron schedule, copy the generated YAML snippet directly into your .github/workflows file. croncrunch handles validation so you avoid silent workflow failures.'
+      }
+    ],
     defaultScript: `name: Weekly Task
 on:
   schedule:
@@ -430,6 +472,158 @@ echo "[report] wrote \${OUT_FILE}"
 
 echo "croncrunch sandbox: $(date -u)"
 # ...your automation goes here...
+`,
+  },
+  {
+    id: 'heroku-scheduler',
+    title: 'Free Heroku Scheduler Cron Builder — One-Off & Recurring Jobs',
+    description:
+      'Build Heroku scheduler cron expressions with a free visual tool. Create one-off dyno tasks, set recurring job intervals, validate syntax instantly.',
+    keywords: [
+      'heroku scheduler',
+      'heroku cron job',
+      'heroku dyno schedule',
+      'heroku scheduler cron',
+      'heroku recurring task',
+    ],
+    defaultCron: '0 */6 * * *',
+    lang: 'bash',
+    blurb: 'Heroku scheduler for one-off and recurring tasks — every 6 hours.',
+    richContent: [
+      {
+        heading: 'Heroku Scheduler with Cron Syntax',
+        content: 'Heroku Scheduler uses standard Unix cron syntax to trigger one-off tasks and recurring jobs. Build your schedule with croncrunch, then run "heroku run" commands on your desired frequency without managing background workers.'
+      },
+      {
+        heading: 'Heroku Job Scheduling Best Practices',
+        content: 'Use croncrunch to validate your cron expression before adding it to Heroku Scheduler. Common patterns: "0 0 * * *" (daily database cleanup), "0 */6 * * *" (every 6 hours for polling), "0 0 * * 0" (weekly maintenance).'
+      }
+    ],
+    defaultScript: `#!/usr/bin/env bash
+# Heroku scheduler task — runs every 6 hours (0 */6 * * *).
+# Trigger with: heroku run bash script.sh
+set -euo pipefail
+
+echo "[heroku] task started at \$(date -u)"
+
+# Example: cleanup old sessions or run a database maintenance job
+# psql \$DATABASE_URL -c "DELETE FROM sessions WHERE created_at < now() - interval '7 days';"
+
+echo "[heroku] task completed"
+`,
+  },
+  {
+    id: 'digitalocean-cron',
+    title: 'Free DigitalOcean App Platform Cron Builder — Schedule Tasks Instantly',
+    description:
+      'Build cron schedules for DigitalOcean App Platform with a free visual editor. Validate syntax, generate configs, deploy recurring jobs instantly.',
+    keywords: [
+      'digitalocean cron',
+      'do app platform schedule',
+      'digitalocean scheduler',
+      'app platform recurring job',
+      'do droplet cron',
+    ],
+    defaultCron: '0 2 * * *',
+    lang: 'yaml',
+    blurb: 'DigitalOcean App Platform cron jobs — nightly at 02:00 UTC.',
+    richContent: [
+      {
+        heading: 'DigitalOcean App Platform Cron Jobs',
+        content: 'DigitalOcean App Platform supports recurring jobs using standard cron syntax. Use croncrunch to build and test your schedule, then define it in your app.yaml. Perfect for database backups, cache invalidation, and periodic health checks.'
+      },
+      {
+        heading: 'Schedule Configuration for DO App Platform',
+        content: 'Define your cron job in app.yaml with a service type of "job" and specify the schedule field. croncrunch handles cron validation so your jobs trigger exactly when you expect them to.'
+      }
+    ],
+    defaultScript: `# Snippet for app.yaml — DigitalOcean App Platform
+services:
+  - name: nightly-cleanup
+    type: job
+    github:
+      repo: your-username/your-repo
+      branch: main
+    build_command: npm run build
+    run_command: npm run cleanup
+    plan: basic
+    http_port: 0
+    jobs:
+      - name: cleanup
+        kind: Job
+        source:
+          type: github
+        image:
+          dockerfile_path: Dockerfile
+        envs:
+          - key: JOB_TYPE
+            value: cleanup
+        recurrence:
+          type: UNIX_CRON
+          value: "0 2 * * *"
+`,
+  },
+  {
+    id: 'gitlab-ci-schedule',
+    title: 'Free GitLab CI Cron Schedule Builder — Pipeline Automation',
+    description:
+      'Create GitLab CI pipeline schedules with a free visual cron editor. Build YAML configs, validate syntax, automate CI/CD pipelines on schedule.',
+    keywords: [
+      'gitlab ci schedule',
+      'gitlab pipeline cron',
+      'gitlab cron job',
+      'gitlab scheduled pipeline',
+      'gitlab automation schedule',
+    ],
+    defaultCron: '0 3 * * *',
+    lang: 'yaml',
+    blurb: 'GitLab CI scheduled pipelines — daily at 03:00 UTC.',
+    richContent: [
+      {
+        heading: 'GitLab CI Pipeline Schedules with Cron',
+        content: 'GitLab CI uses standard cron syntax to trigger automated pipelines on schedule. Use croncrunch to design your schedule, then add it to your project settings to automate builds, tests, and deployments without manual intervention.'
+      },
+      {
+        heading: 'Common GitLab Pipeline Schedule Patterns',
+        content: 'Daily testing: "0 0 * * *" (midnight), Nightly builds: "0 3 * * *" (3 AM), Weekly release prep: "0 10 * * 1" (Mondays 10 AM). croncrunch translates your expression to readable English so you can verify your schedule before deploying.'
+      },
+      {
+        heading: 'Add Scheduled Pipeline Variables',
+        content: 'GitLab CI scheduled pipelines support environment variables. Use croncrunch to get the cron syntax right, then configure your pipeline variables in the GitLab UI to control deployment targets, test suites, and build artifacts.'
+      }
+    ],
+    defaultScript: `# Snippet from .gitlab-ci.yml — Scheduled Pipeline
+# Reference this schedule in your .gitlab-ci.yml:
+# only:
+#   - schedules
+
+stages:
+  - build
+  - test
+  - deploy
+
+build_nightly:
+  stage: build
+  script:
+    - npm ci
+    - npm run build
+  only:
+    - schedules
+  variables:
+    CI_COMMIT_MESSAGE: "Scheduled nightly build"
+
+test_suite:
+  stage: test
+  script:
+    - npm ci
+    - npm run test:full
+  only:
+    - schedules
+
+# Then in GitL Settings → CI/CD → Schedules, add:
+# Cron: 0 3 * * *
+# Timezone: UTC
+# Description: Nightly full test suite
 `,
   },
 ];
